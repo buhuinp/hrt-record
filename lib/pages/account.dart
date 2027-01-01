@@ -17,9 +17,15 @@ class _AccountPageState extends State<AccountPage> {
   final _serverCtl = TextEditingController();
   final _weightCtl = TextEditingController();
   bool _busy = false;
-  bool _serverInit = false;
-  bool _weightInit = false;
   String? _authError;
+
+  @override
+  void initState() {
+    super.initState();
+    final store = HrtStore.instance;
+    _serverCtl.text = store.serverUrl;
+    _weightCtl.text = store.weightKg.toStringAsFixed(0);
+  }
 
   @override
   void dispose() {
@@ -68,14 +74,6 @@ class _AccountPageState extends State<AccountPage> {
     return AnimatedBuilder(
       animation: store,
       builder: (context, _) {
-        if (!_serverInit) {
-          _serverCtl.text = store.serverUrl;
-          _serverInit = true;
-        }
-        if (!_weightInit) {
-          _weightCtl.text = store.weightKg.toStringAsFixed(0);
-          _weightInit = true;
-        }
         final cs = context.colorScheme;
         final loggedIn = store.token != null;
         return ListView(
