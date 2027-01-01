@@ -7,6 +7,7 @@ import '../store.dart';
 import '../ui.dart';
 import 'components_page.dart';
 import 'onboarding.dart';
+import 'pk_settings.dart';
 import 'theme_settings.dart';
 
 class AccountPage extends StatefulWidget {
@@ -194,6 +195,15 @@ class _AccountPageState extends State<AccountPage> {
               child: const ListRow(
                 title: Text('主题设置'),
                 subtitle: Text('颜色、外观模式、液态玻璃参数'),
+                trailing: GlyphIcon(Glyphs.chevronForward),
+              ),
+            ),
+            CardBox(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              onTap: () => _pushSub(context, '血药模型参数', const PkSettingsPage()),
+              child: const ListRow(
+                title: Text('血药模型参数'),
+                subtitle: Text('清除率、生物利用度与校准参数'),
                 trailing: GlyphIcon(Glyphs.chevronForward),
               ),
             ),

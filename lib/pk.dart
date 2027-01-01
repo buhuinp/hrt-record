@@ -2,6 +2,45 @@ import 'dart:math' as math;
 
 import 'models.dart';
 
+class PkParams {
+  double e2Clear;
+  double e2ClearInj;
+  double oralBio;
+  double gelArm;
+  double gelThigh;
+  double gelScrotal;
+
+  PkParams({
+    this.e2Clear = 0.41,
+    this.e2ClearInj = 0.041,
+    this.oralBio = 0.03,
+    this.gelArm = 0.05,
+    this.gelThigh = 0.05,
+    this.gelScrotal = 0.25,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'e2Clear': e2Clear,
+        'e2ClearInj': e2ClearInj,
+        'oralBio': oralBio,
+        'gelArm': gelArm,
+        'gelThigh': gelThigh,
+        'gelScrotal': gelScrotal,
+      };
+
+  factory PkParams.fromJson(Map<String, dynamic>? j) {
+    double d(String k, double def) => (j?[k] as num?)?.toDouble() ?? def;
+    return PkParams(
+      e2Clear: d('e2Clear', 0.41),
+      e2ClearInj: d('e2ClearInj', 0.041),
+      oralBio: d('oralBio', 0.03),
+      gelArm: d('gelArm', 0.05),
+      gelThigh: d('gelThigh', 0.05),
+      gelScrotal: d('gelScrotal', 0.25),
+    );
+  }
+}
+
 class PkPoint {
   final double tH;
   final double value;
@@ -83,13 +122,14 @@ final Map<String, double> _tK1Slow = {
 };
 const Map<String, double> _tK2 = {'TC': 0.2, 'TE': 0.2, 'TU': 0.036, 'T': 0.0};
 
-double _gelBio(String ester, Map<String, dynamic> extras) {
+double _gelBio(String ester, Map<String, dynamic> extras, PkParams p) {
   final site = (extras['gelSite'] ?? 'arm').toString();
-  final scrotal = site == 'scrotal';
   if (kTestosteroneEsters.contains(ester)) {
-    return scrotal ? 0.50 : 0.10;
+    return site == 'scrotal' ? 0.50 : 0.10;
   }
-  return scrotal ? 0.25 : 0.05;
+  if (site == 'scrotal') return p.gelScrotal;
+  if (site == 'thigh') return p.gelThigh;
+  return p.gelArm;
 }
 
 double _thetaOf(Map<String, dynamic> extras) {
@@ -180,7 +220,7 @@ class _Kernel {
   }
 }
 
-_Kernel? _kernelFor(DoseEvent e, double weightKg, List<DoseEvent> all) {
+_Kernel? _kernelFor(DoseEvent e, double weightKg, List<DoseEvent> all, PkParams p) {
   final isE2 = kEstrogenEsters.contains(e.ester);
   final isT = kTestosteroneEsters.contains(e.ester);
   if (!isE2 && !isT) return null;
@@ -192,7 +232,7 @@ _Kernel? _kernelFor(DoseEvent e, double weightKg, List<DoseEvent> all) {
 
   if (isE2) {
     final toE2 = _toE2Factor(e.ester);
-    final k3 = (e.route == 'injection' ? 0.041 : 0.41) * wf;
+    final k3 = (e.route == 'injection' ? p.e2ClearInj : p.e2Clear) * wf;
     switch (e.route) {
       case 'injection':
         final ff = _e2Formation[e.ester] ?? 0.08;
@@ -207,24 +247,24 @@ _Kernel? _kernelFor(DoseEvent e, double weightKg, List<DoseEvent> all) {
         final k2 = e.ester == 'EV' ? 0.0 : math.ln2 / 14.36;
         return _Kernel(
           kind: 'oral', startH: startH, dose: dose, k3: k3,
-          f: 0.03 * toE2, k1Fast: k1, k2: k2,
+          f: p.oralBio * toE2, k1Fast: k1, k2: k2,
         );
       case 'sublingual':
         final theta = _thetaOf(extras);
         final k2 = _esterK2[e.ester] ?? 0;
         return _Kernel(
           kind: 'sublingual', startH: startH, dose: dose, k3: k3,
-          f: theta * toE2 + (1 - theta) * 0.03 * toE2,
+          f: theta * toE2 + (1 - theta) * p.oralBio * toE2,
           fracFast: theta, k1Fast: 1.8,
           k1Slow: e.ester == 'EV' ? 0.05 : 0.32, k2: k2,
           k2Slow: e.ester == 'EV' ? 0.0 : math.ln2 / 14.36,
           k3Fast: k2 == 0 ? k3 * (1.2 / 0.41) : k3,
-          fFast: toE2, fSlow: 0.03 * toE2,
+          fFast: toE2, fSlow: p.oralBio * toE2,
         );
       case 'gel':
         return _Kernel(
           kind: 'gel', startH: startH, dose: dose, k3: k3,
-          f: _gelBio(e.ester, extras) * toE2, k1Fast: 0.0193,
+          f: _gelBio(e.ester, extras, p) * toE2, k1Fast: 0.0193,
         );
       case 'patchApply':
         final rate = (extras['releaseRateUGPerDay'] as num?)?.toDouble() ?? 0;
@@ -252,7 +292,7 @@ _Kernel? _kernelFor(DoseEvent e, double weightKg, List<DoseEvent> all) {
       case 'gel':
         return _Kernel(
           kind: 'gel', startH: startH, dose: dose, k3: k3,
-          f: _gelBio(e.ester, extras), k1Fast: 0.05,
+          f: _gelBio(e.ester, extras, p), k1Fast: 0.05,
         );
       case 'patchApply':
         final rate = (extras['releaseRateUGPerDay'] as num?)?.toDouble() ?? 0;
@@ -278,11 +318,12 @@ _Kernel? _kernelFor(DoseEvent e, double weightKg, List<DoseEvent> all) {
   return null;
 }
 
-double levelAt(List<DoseEvent> doses, String mode, double weightKg, double tH) {
+double levelAt(List<DoseEvent> doses, String mode, double weightKg, double tH, {PkParams? params}) {
+  final p = params ?? PkParams();
   var total = 0.0;
   for (final d in doses) {
     if (d.mode != mode) continue;
-    final k = _kernelFor(d, weightKg, doses);
+    final k = _kernelFor(d, weightKg, doses, p);
     if (k != null) total += k.amountAt(tH);
   }
   return mode == 'transfem'
@@ -297,14 +338,16 @@ List<PkPoint> simulatePk({
   int? nowMs,
   int daysBack = 7,
   int hoursAhead = 12,
+  PkParams? params,
 }) {
+  final p = params ?? PkParams();
   final now = nowMs ?? DateTime.now().millisecondsSinceEpoch;
   final endH = (now + hoursAhead * 3600000) / 3600000.0;
   final startH = (now - daysBack * 86400000) / 3600000.0;
   final kernels = <_Kernel>[];
   for (final d in doses) {
     if (d.mode != mode) continue;
-    final k = _kernelFor(d, weightKg, doses);
+    final k = _kernelFor(d, weightKg, doses, p);
     if (k != null) kernels.add(k);
   }
   const step = 0.25;

@@ -26,8 +26,9 @@ class OverviewPage extends StatelessWidget {
           nowMs: nowMs,
           daysBack: 7,
           hoursAhead: 12,
+          params: store.pk,
         );
-        final current = levelAt(store.doses, store.mode, store.weightKg, nowH);
+        final current = levelAt(store.doses, store.mode, store.weightKg, nowH, params: store.pk);
         final isE2 = store.mode == 'transfem';
         final unit = isE2 ? 'pg/mL' : 'ng/dL';
         final cs = context.colorScheme;

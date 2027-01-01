@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
+import 'pk.dart';
 import 'theme_settings.dart';
 
 const String kDefaultServer = 'https://api.kiramyao.com/hrt';
@@ -17,6 +18,7 @@ class HrtStore extends ChangeNotifier {
   List<DoseEvent> doses = [];
   List<LabResult> labs = [];
   List<DoseTemplate> templates = [];
+  PkParams pk = PkParams();
   double weightKg = 70;
   String mode = 'transfem';
   AppThemeSettings theme = AppThemeSettings();
@@ -61,6 +63,10 @@ class HrtStore extends ChangeNotifier {
           DoseTemplate(id: 'tpl-spiro', mode: 'transfem', ester: 'SPIRO', route: 'oral', doseMG: 20),
         ];
       }
+      final rawPk = prefs.getString('pkParams');
+      pk = PkParams.fromJson(
+        rawPk == null ? null : (jsonDecode(rawPk) as Map).cast<String, dynamic>(),
+      );
       weightKg = prefs.getDouble('weightKg') ?? 70;
       mode = prefs.getString('mode') ?? 'transfem';
       final rawTheme = prefs.getString('theme');
@@ -89,6 +95,7 @@ class HrtStore extends ChangeNotifier {
     await prefs.setString('doses', jsonEncode(doses.map((e) => e.toJson()).toList()));
     await prefs.setString('labs', jsonEncode(labs.map((e) => e.toJson()).toList()));
     await prefs.setString('templates', jsonEncode(templates.map((e) => e.toJson()).toList()));
+    await prefs.setString('pkParams', jsonEncode(pk.toJson()));
     await prefs.setBool('themeBlueMigrated', true);
     await prefs.setDouble('weightKg', weightKg);
     await prefs.setString('mode', mode);
@@ -171,6 +178,11 @@ class HrtStore extends ChangeNotifier {
   Future<void> setHrtStartDate(String v) async {
     hrtStartDate = v;
     await save();
+  }
+
+  void updatePkLive(PkParams p) {
+    pk = p;
+    notifyListeners();
   }
 
   Future<void> setDoseDayCutoff(int minutes) async {
