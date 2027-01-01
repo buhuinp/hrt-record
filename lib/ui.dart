@@ -47,7 +47,6 @@ class _HrtPageState extends State<HrtPage> {
         loading: _loading,
         builder: (_) => AppBar(
           leading: widget.leading,
-          leadingWidth: widget.leading == null ? null : 64,
           title: Text(widget.title),
           actions: widget.actions,
         ),
