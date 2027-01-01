@@ -1,0 +1,34 @@
+{
+  "name": "hrt-server",
+  "private": true,
+  "version": "0.1.0",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "description": "Multi-user, agent-native HRT tracking service. Application core + MCP adapters over the upstream PK engine.",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --format=cjs --define:import.meta.url=__filename --outfile=dist/index.cjs && node scripts/check-bundle.mjs",
+    "start": "node dist/index.cjs",
+    "dev": "node --env-file-if-exists=.env --import ./resolve-hook.mjs --watch src/index.ts",
+    "debug": "node --experimental-transform-types --import ./resolve-hook.mjs scripts/dev-test-server.mjs",
+    "test": "node --import ./resolve-hook.mjs --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "fastify": "^5.12.10",
+    "oci-common": "^2.150.1",
+    "oci-keymanagement": "^2.150.1",
+    "pg": "^8.13.1",
+    "typebox": "^1.4.10"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.11.10",
+    "embedded-postgres": "^19.0.0-beta.20",
+    "esbuild": "^0.28.2"
+  },
+  "overrides": {
+    "@hono/node-server": "^2.1.8",
+    "hono": "^4.13.26",
+    "semver": "^7.8.6"
+  }
+}

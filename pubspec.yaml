@@ -1,0 +1,22 @@
+name: hrt_record
+description: HRT 血药记录 — 基于 prism_ui 的用药记录应用，支持 Kira 账号同步。
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  prism_ui:
+    path: packages/prism_ui
+  http: ^1.2.0
+  shared_preferences: ^2.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: false

@@ -1,0 +1,40 @@
+[Unit]
+Description=HRT tracker API and MCP server
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hrt
+Group=hrt
+WorkingDirectory=/srv/hrt
+EnvironmentFile=/srv/hrt/.env
+# The deployment carries no key material of its own: every account's data key is
+# wrapped by the OCI KMS master key (an HSM-held key the process never sees), and
+# the instance authenticates to KMS via Instance Principals. KMS_KEY_OCID and
+# KMS_CRYPTO_ENDPOINT are identifiers, not secrets, and live in the .env above.
+
+# The bundled CJS build: schema.sql sits beside dist/, which is what db.ts resolves
+# relative to its own location.
+ExecStart=/usr/bin/node /srv/hrt/dist/index.cjs http
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+# Left false on purpose: V8 needs writable-executable memory for JIT, and enabling
+# this makes Node die at startup with an unhelpful signal.
+MemoryDenyWriteExecute=false
+ReadWritePaths=/srv/hrt
+
+[Install]
+WantedBy=multi-user.target
