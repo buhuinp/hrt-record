@@ -106,11 +106,23 @@ class OverviewPage extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Text(
-                      '近 7 天估算曲线',
-                      style: AppTextStyle.headline
-                          .of(context, emphasized: true)
-                          .copyWith(color: cs.onSurface),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '近 7 天估算曲线',
+                            style: AppTextStyle.headline
+                                .of(context, emphasized: true)
+                                .copyWith(color: cs.onSurface),
+                          ),
+                        ),
+                        Text(
+                          unit,
+                          style: AppTextStyle.footnote
+                              .of(context)
+                              .copyWith(color: cs.onSurfaceVariant),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -124,12 +136,9 @@ class OverviewPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => showAddDose(context),
-                child: const Text('＋ 记录用药'),
-              ),
+            PrimaryButton(
+              label: '＋ 记录用药',
+              onPressed: () => showAddDose(context),
             ),
             const SizedBox(height: 10),
             SectionTitle('今日用药（${todays.length}）'),
@@ -186,9 +195,11 @@ class DoseCard extends StatelessWidget {
                   .copyWith(color: cs.primary),
             ),
             if (showDelete)
-              IconButton(
-                onPressed: () => HrtStore.instance.removeDose(dose.id),
-                icon: const GlyphIcon(Glyphs.close),
+              TapFeedback(
+                child: IconButton(
+                  onPressed: () => HrtStore.instance.removeDose(dose.id),
+                  icon: const GlyphIcon(Glyphs.close),
+                ),
               ),
           ],
         ),

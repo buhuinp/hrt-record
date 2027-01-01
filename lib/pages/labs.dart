@@ -27,12 +27,9 @@ class LabsPage extends StatelessWidget {
         return ListView(
           padding: EdgeInsets.fromLTRB(16, context.contentTopPadding, 16, context.bottomInset + 24),
           children: [
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => showAddLab(context),
-                child: const Text('＋ 记录化验结果'),
-              ),
+            PrimaryButton(
+              label: '＋ 记录化验结果',
+              onPressed: () => showAddLab(context),
             ),
             const SizedBox(height: 10),
             if (list.isEmpty)
@@ -49,9 +46,11 @@ class LabsPage extends StatelessWidget {
                   child: ListRow(
                     title: Text('${l.analyte == 'E2' ? '雌二醇 E2' : '睾酮 T'}  ${l.value.toStringAsFixed(2)} ${l.unit}'),
                     subtitle: Text(formatTime(l.timeMs)),
-                    trailing: IconButton(
-                      onPressed: () => store.removeLab(l.id),
-                      icon: const GlyphIcon(Glyphs.close),
+                    trailing: TapFeedback(
+                      child: IconButton(
+                        onPressed: () => store.removeLab(l.id),
+                        icon: const GlyphIcon(Glyphs.close),
+                      ),
                     ),
                   ),
                 ),
@@ -133,9 +132,11 @@ class _AddLabSheetState extends State<AddLabSheet> {
                           .copyWith(color: cs.onSurface),
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const GlyphIcon(Glyphs.close),
+                  TapFeedback(
+                    child: IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const GlyphIcon(Glyphs.close),
+                    ),
                   ),
                 ],
               ),
@@ -173,10 +174,7 @@ class _AddLabSheetState extends State<AddLabSheet> {
                   child: Text(_error!, style: AppTextStyle.footnote.of(context).copyWith(color: cs.error)),
                 ),
               const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(onPressed: _save, child: const Text('保存化验结果')),
-              ),
+              PrimaryButton(label: '保存化验结果', onPressed: _save),
             ],
           ),
         ),

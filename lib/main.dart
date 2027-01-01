@@ -7,6 +7,7 @@ import 'pages/account.dart';
 import 'pages/add_dose.dart';
 import 'pages/history.dart';
 import 'pages/labs.dart';
+import 'pages/onboarding.dart';
 import 'pages/overview.dart';
 import 'store.dart';
 import 'ui.dart';
@@ -15,6 +16,29 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await HrtStore.instance.load();
   runApp(const HrtApp());
+}
+
+ColorScheme _pureScheme(ColorScheme base, Brightness brightness) {
+  if (brightness == Brightness.light) {
+    return base.copyWith(
+      surface: const Color(0xFFFFFFFF),
+      surfaceBright: const Color(0xFFFFFFFF),
+      surfaceContainerLowest: const Color(0xFFFFFFFF),
+      surfaceContainerLow: const Color(0xFFFFFFFF),
+      surfaceContainer: const Color(0xFFFFFFFF),
+      surfaceContainerHigh: const Color(0xFFF4F4F4),
+      surfaceContainerHighest: const Color(0xFFEDEDED),
+    );
+  }
+  return base.copyWith(
+    surface: const Color(0xFF000000),
+    surfaceBright: const Color(0xFF000000),
+    surfaceContainerLowest: const Color(0xFF000000),
+    surfaceContainerLow: const Color(0xFF080808),
+    surfaceContainer: const Color(0xFF000000),
+    surfaceContainerHigh: const Color(0xFF141414),
+    surfaceContainerHighest: const Color(0xFF1E1E1E),
+  );
 }
 
 class HrtApp extends StatelessWidget {
@@ -26,29 +50,46 @@ class HrtApp extends StatelessWidget {
     return AnimatedBuilder(
       animation: store,
       builder: (context, _) {
-        final themeMode = store.themeMode == 'dark'
+        final t = store.theme;
+        final themeMode = t.themeMode == 'dark'
             ? ThemeMode.dark
-            : store.themeMode == 'light'
+            : t.themeMode == 'light'
                 ? ThemeMode.light
                 : ThemeMode.system;
+        final lightScheme = _pureScheme(
+          ColorScheme.fromSeed(
+            seedColor: Color(t.seedColor),
+            brightness: Brightness.light,
+            style: t.style,
+          ),
+          Brightness.light,
+        );
+        final darkScheme = _pureScheme(
+          ColorScheme.fromSeed(
+            seedColor: Color(t.seedColor),
+            brightness: Brightness.dark,
+            style: t.style,
+          ),
+          Brightness.dark,
+        );
         return PrismApp(
           title: 'HRT 血药',
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF7C5CBF),
-              brightness: Brightness.light,
-              style: ColorStyle.soft,
-            ),
+            colorScheme: lightScheme,
+            scaffoldBackgroundColor: const Color(0xFFFFFFFF),
           ),
           darkTheme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF7C5CBF),
-              brightness: Brightness.dark,
-              style: ColorStyle.soft,
-            ),
+            colorScheme: darkScheme,
+            scaffoldBackgroundColor: const Color(0xFF000000),
           ),
           themeMode: themeMode,
+          textScale: t.textScale,
+          liquidGlass: t.glassEnabled
+              ? (t.glassQuality == 'ultra'
+                  ? LiquidGlassQuality.ultra
+                  : LiquidGlassQuality.standard)
+              : null,
           locale: const Locale('zh', 'CN'),
           supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
           localizationsDelegates: const [
@@ -63,8 +104,26 @@ class HrtApp extends StatelessWidget {
               child: child!,
             );
           },
-          home: const HomeShell(),
+          home: const RootGate(),
         );
+      },
+    );
+  }
+}
+
+class RootGate extends StatelessWidget {
+  const RootGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final store = HrtStore.instance;
+    return AnimatedBuilder(
+      animation: store,
+      builder: (context, _) {
+        if (!store.onboarded && store.doses.isEmpty) {
+          return const OnboardingPage();
+        }
+        return const HomeShell();
       },
     );
   }
@@ -88,9 +147,10 @@ class _HomeShellState extends State<HomeShell> {
       title: _titles[_index],
       actions: [
         if (_index == 0)
-          IconButton(
+          RoundActionButton(
+            glyph: Glyphs.check,
+            tooltip: '记录用药',
             onPressed: () => showAddDose(context),
-            icon: const GlyphIcon(Glyphs.check),
           ),
       ],
       foot: NavigationDock(

@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'pk.dart';
@@ -48,6 +50,107 @@ class _HrtPageState extends State<HrtPage> {
       foot: widget.foot,
       footInset: hasFoot ? NavigationDock.insetOf(context) : 0.0,
       body: widget.body,
+    );
+  }
+}
+
+/// Visible press feedback for every tappable control.
+class TapFeedback extends StatefulWidget {
+  final Widget child;
+  const TapFeedback({super.key, required this.child});
+
+  @override
+  State<TapFeedback> createState() => _TapFeedbackState();
+}
+
+class _TapFeedbackState extends State<TapFeedback> {
+  bool _down = false;
+
+  void _set(bool v) {
+    if (_down != v && mounted) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedScale(
+        scale: _down ? 0.96 : 1.0,
+        duration: const Duration(milliseconds: 90),
+        curve: Curves.easeOut,
+        child: AnimatedOpacity(
+          opacity: _down ? 0.82 : 1.0,
+          duration: const Duration(milliseconds: 90),
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+class PrimaryButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  const PrimaryButton({super.key, required this.label, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return TapFeedback(
+      child: SizedBox(
+        width: double.infinity,
+        child: FilledButton(onPressed: onPressed, child: Text(label)),
+      ),
+    );
+  }
+}
+
+class SecondaryButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  const SecondaryButton({super.key, required this.label, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return TapFeedback(
+      child: SizedBox(
+        width: double.infinity,
+        child: OutlinedButton(onPressed: onPressed, child: Text(label)),
+      ),
+    );
+  }
+}
+
+class RoundActionButton extends StatelessWidget {
+  final Glyph glyph;
+  final VoidCallback? onPressed;
+  final String? tooltip;
+  const RoundActionButton({
+    super.key,
+    required this.glyph,
+    required this.onPressed,
+    this.tooltip,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colorScheme;
+    return TapFeedback(
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: cs.primaryContainer,
+          border: Border.all(color: cs.primary.withValues(alpha: 0.35), width: 1.2),
+        ),
+        child: IconButton(
+          onPressed: onPressed,
+          tooltip: tooltip,
+          icon: GlyphIcon(glyph, size: 22, color: cs.onPrimaryContainer),
+        ),
+      ),
     );
   }
 }
@@ -105,6 +208,127 @@ class SectionTitle extends StatelessWidget {
   }
 }
 
+/// Ported from Kira's CopyRow: tap to copy, with a small confirmation dialog.
+class CopyRow extends StatelessWidget {
+  final String title;
+  final String value;
+  final String? subtitle;
+
+  const CopyRow({
+    super.key,
+    required this.title,
+    required this.value,
+    this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CardBox(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      onTap: () async {
+        await Clipboard.setData(ClipboardData(text: value));
+        if (!context.mounted) return;
+        await showFloatingDialog<void>(
+          context: context,
+          child: AlertDialog(
+            title: '已复制',
+            child: Text(value),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('好'),
+              ),
+            ],
+          ),
+        );
+      },
+      child: ListRow(
+        title: Text(title),
+        subtitle: subtitle == null ? null : Text(subtitle!),
+        trailing: const GlyphIcon(Glyphs.copy),
+      ),
+    );
+  }
+}
+
+/// Ported from Kira's Collapsible: tap the header to unfold the content.
+class AppCollapsible extends StatefulWidget {
+  final String title;
+  final String? value;
+  final Widget child;
+  final bool initiallyOpen;
+
+  const AppCollapsible({
+    super.key,
+    required this.title,
+    this.value,
+    required this.child,
+    this.initiallyOpen = false,
+  });
+
+  @override
+  State<AppCollapsible> createState() => _AppCollapsibleState();
+}
+
+class _AppCollapsibleState extends State<AppCollapsible> {
+  late bool _open = widget.initiallyOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colorScheme;
+    return CardBox(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _open = !_open),
+            child: ListRow(
+              title: Text(widget.title),
+              subtitle: widget.value == null ? null : Text(widget.value!),
+              trailing: GlyphIcon(_open ? Glyphs.chevronDown : Glyphs.chevronForward),
+            ),
+          ),
+          AnimatedCrossFade(
+            firstChild: const SizedBox(width: double.infinity),
+            secondChild: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              child: DefaultTextStyle(
+                style: AppTextStyle.body
+                    .of(context)
+                    .copyWith(color: cs.onSurfaceVariant),
+                child: widget.child,
+              ),
+            ),
+            crossFadeState: _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+            duration: const Duration(milliseconds: 180),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> showAppAlert(
+  BuildContext context, {
+  required String title,
+  required String body,
+}) {
+  return showFloatingDialog<void>(
+    context: context,
+    child: AlertDialog(
+      title: title,
+      child: Text(body),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('好'),
+        ),
+      ],
+    ),
+  );
+}
+
 class LevelChart extends StatelessWidget {
   final List<PkPoint> points;
   final double nowH;
@@ -128,7 +352,6 @@ class LevelChart extends StatelessWidget {
         painter: _ChartPainter(
           points: points,
           nowH: nowH,
-          unit: unit,
           color: color,
           gridColor: context.colorScheme.outlineVariant,
           textColor: context.colorScheme.onSurfaceVariant,
@@ -141,7 +364,6 @@ class LevelChart extends StatelessWidget {
 class _ChartPainter extends CustomPainter {
   final List<PkPoint> points;
   final double nowH;
-  final String unit;
   final Color color;
   final Color gridColor;
   final Color textColor;
@@ -149,7 +371,6 @@ class _ChartPainter extends CustomPainter {
   _ChartPainter({
     required this.points,
     required this.nowH,
-    required this.unit,
     required this.color,
     required this.gridColor,
     required this.textColor,
@@ -158,10 +379,10 @@ class _ChartPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (points.isEmpty) return;
-    const left = 44.0;
-    const right = 8.0;
-    const top = 10.0;
-    const bottom = 22.0;
+    const left = 48.0;
+    const right = 10.0;
+    const top = 12.0;
+    const bottom = 24.0;
     final w = size.width - left - right;
     final h = size.height - top - bottom;
     if (w <= 0 || h <= 0) return;
@@ -231,20 +452,16 @@ class _ChartPainter extends CustomPainter {
       canvas.drawLine(Offset(nx, top), Offset(nx, top + h), nowPaint);
     }
 
-    final unitPainter = TextPainter(
-      text: TextSpan(text: unit, style: labelStyle),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    unitPainter.paint(canvas, Offset(left, size.height - unitPainter.height - 2));
-
-    final days = ['-7d', '-5d', '-3d', '-1d', '现在'];
-    for (var i = 0; i < days.length; i++) {
-      final t = t0 + (t1 - t0) * i / (days.length - 1);
+    final labels = ['-7d', '-5d', '-3d', '-1d', '现在'];
+    for (var i = 0; i < labels.length; i++) {
+      final t = t0 + (t1 - t0) * i / (labels.length - 1);
       final tp = TextPainter(
-        text: TextSpan(text: days[i], style: labelStyle),
+        text: TextSpan(text: labels[i], style: labelStyle),
         textDirection: TextDirection.ltr,
       )..layout();
-      tp.paint(canvas, Offset(math.max(left, math.min(xOf(t) - tp.width / 2, left + w - tp.width)), size.height - tp.height - 2));
+      final rawX = xOf(t) - tp.width / 2;
+      final x = rawX.clamp(left, left + w - tp.width).toDouble();
+      tp.paint(canvas, Offset(x, size.height - tp.height - 2));
     }
   }
 

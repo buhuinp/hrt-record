@@ -1,8 +1,12 @@
 import 'package:flutter/widgets.dart';
+import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import '../store.dart';
 import '../ui.dart';
+import 'components_page.dart';
+import 'onboarding.dart';
+import 'theme_settings.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
@@ -14,7 +18,6 @@ class AccountPage extends StatefulWidget {
 class _AccountPageState extends State<AccountPage> {
   final _userCtl = TextEditingController();
   final _passCtl = TextEditingController();
-  final _serverCtl = TextEditingController();
   final _weightCtl = TextEditingController();
   bool _busy = false;
   String? _authError;
@@ -22,18 +25,32 @@ class _AccountPageState extends State<AccountPage> {
   @override
   void initState() {
     super.initState();
-    final store = HrtStore.instance;
-    _serverCtl.text = store.serverUrl;
-    _weightCtl.text = store.weightKg.toStringAsFixed(0);
+    _weightCtl.text = HrtStore.instance.weightKg.toStringAsFixed(0);
   }
 
   @override
   void dispose() {
     _userCtl.dispose();
     _passCtl.dispose();
-    _serverCtl.dispose();
     _weightCtl.dispose();
     super.dispose();
+  }
+
+  void _pushSub(BuildContext context, String title, Widget body) {
+    Navigator.of(context).push(PageRouteBuilder(
+      pageBuilder: (ctx, _, __) => HrtPage(
+        title: title,
+        actions: [
+          RoundActionButton(
+            glyph: Glyphs.chevronBack,
+            tooltip: '返回',
+            onPressed: () => Navigator.of(ctx).pop(),
+          ),
+        ],
+        body: body,
+      ),
+      transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child),
+    ));
   }
 
   Future<void> _auth({required bool register}) async {
@@ -48,7 +65,6 @@ class _AccountPageState extends State<AccountPage> {
       _authError = null;
     });
     final store = HrtStore.instance;
-    await store.setServerUrl(_serverCtl.text);
     final err = register ? await store.register(user, pass) : await store.login(user, pass);
     if (!mounted) return;
     setState(() {
@@ -99,13 +115,8 @@ class _AccountPageState extends State<AccountPage> {
                         .of(context)
                         .copyWith(color: cs.onSurfaceVariant),
                   ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _serverCtl,
-                    decoration: const InputDecoration(hintText: '账号服务器地址'),
-                  ),
                   if (!loggedIn) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     TextField(
                       controller: _userCtl,
                       decoration: const InputDecoration(hintText: '用户名'),
@@ -128,16 +139,16 @@ class _AccountPageState extends State<AccountPage> {
                     Row(
                       children: [
                         Expanded(
-                          child: FilledButton(
+                          child: PrimaryButton(
+                            label: _busy ? '请稍候…' : '登录',
                             onPressed: _busy ? null : () => _auth(register: false),
-                            child: Text(_busy ? '请稍候…' : '登录'),
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: OutlinedButton(
+                          child: SecondaryButton(
+                            label: '注册',
                             onPressed: _busy ? null : () => _auth(register: true),
-                            child: const Text('注册'),
                           ),
                         ),
                       ],
@@ -147,20 +158,16 @@ class _AccountPageState extends State<AccountPage> {
                     Row(
                       children: [
                         Expanded(
-                          child: FilledButton(
+                          child: PrimaryButton(
+                            label: _busy ? '同步中…' : '立即同步',
                             onPressed: _busy ? null : _sync,
-                            child: Text(_busy ? '同步中…' : '立即同步'),
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: OutlinedButton(
-                            onPressed: _busy
-                                ? null
-                                : () async {
-                                    await store.logout();
-                                  },
-                            child: const Text('退出登录'),
+                          child: SecondaryButton(
+                            label: '退出登录',
+                            onPressed: _busy ? null : () => store.logout(),
                           ),
                         ),
                       ],
@@ -180,6 +187,39 @@ class _AccountPageState extends State<AccountPage> {
               ),
             ),
             SectionTitle('设置'),
+            CardBox(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              onTap: () => _pushSub(context, '主题设置', const ThemeSettingsPage()),
+              child: const ListRow(
+                title: Text('主题设置'),
+                subtitle: Text('颜色、外观模式、液态玻璃参数'),
+                trailing: GlyphIcon(Glyphs.chevronForward),
+              ),
+            ),
+            CardBox(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              onTap: () => _pushSub(context, '组件与功能', const ComponentsPage()),
+              child: const ListRow(
+                title: Text('组件与功能'),
+                subtitle: Text('Kira 移植组件、数据导入导出'),
+                trailing: GlyphIcon(Glyphs.chevronForward),
+              ),
+            ),
+            CardBox(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              onTap: () {
+                final nav = Navigator.of(context);
+                _pushSub(
+                  context,
+                  '新用户引导',
+                  OnboardingPage(onDone: () => nav.pop()),
+                );
+              },
+              child: const ListRow(
+                title: Text('重看新用户引导'),
+                trailing: GlyphIcon(Glyphs.chevronForward),
+              ),
+            ),
             CardBox(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -202,35 +242,20 @@ class _AccountPageState extends State<AccountPage> {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      FilledButton(
-                        onPressed: () {
-                          final w = double.tryParse(_weightCtl.text.trim());
-                          if (w != null) store.setWeight(w);
-                        },
-                        child: const Text('保存'),
+                      TapFeedback(
+                        child: FilledButton(
+                          onPressed: () {
+                            final w = double.tryParse(_weightCtl.text.trim());
+                            if (w != null) store.setWeight(w);
+                          },
+                          child: const Text('保存'),
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   Text(
-                    '外观',
-                    style: AppTextStyle.footnote
-                        .of(context, emphasized: true)
-                        .copyWith(color: cs.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 8),
-                  SegmentedControl<String>(
-                    segments: const [
-                      ('system', '跟随系统'),
-                      ('light', '浅色'),
-                      ('dark', '深色'),
-                    ],
-                    value: store.themeMode,
-                    onChanged: (v) => store.setThemeMode(v),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    '数据保存在本机；登录后可通过 Kira 账号服务器同步。',
+                    '数据保存在本机；登录后通过 Kira 账号服务器同步。',
                     style: AppTextStyle.caption1
                         .of(context)
                         .copyWith(color: cs.onSurfaceVariant),

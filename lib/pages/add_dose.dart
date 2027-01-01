@@ -171,9 +171,11 @@ class _AddDoseSheetState extends State<AddDoseSheet> {
                           .copyWith(color: cs.onSurface),
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const GlyphIcon(Glyphs.close),
+                  TapFeedback(
+                    child: IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const GlyphIcon(Glyphs.close),
+                    ),
                   ),
                 ],
               ),
@@ -280,13 +282,7 @@ class _AddDoseSheetState extends State<AddDoseSheet> {
                 ),
               ),
               const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _save,
-                  child: const Text('保存记录'),
-                ),
-              ),
+              PrimaryButton(label: '保存记录', onPressed: _save),
             ],
           ),
         ),

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
+import 'theme_settings.dart';
 
 const String kDefaultServer = 'https://api.kiramyao.com/hrt';
 
@@ -17,7 +18,10 @@ class HrtStore extends ChangeNotifier {
   List<LabResult> labs = [];
   double weightKg = 70;
   String mode = 'transfem';
-  String themeMode = 'system';
+  AppThemeSettings theme = AppThemeSettings();
+  bool onboarded = false;
+  String hrtStartDate = '';
+  int doseDayCutoff = 0;
   String serverUrl = kDefaultServer;
   String? token;
   String? username;
@@ -44,7 +48,13 @@ class HrtStore extends ChangeNotifier {
       }
       weightKg = prefs.getDouble('weightKg') ?? 70;
       mode = prefs.getString('mode') ?? 'transfem';
-      themeMode = prefs.getString('themeMode') ?? 'system';
+      final rawTheme = prefs.getString('theme');
+      theme = AppThemeSettings.fromJson(
+        rawTheme == null ? null : (jsonDecode(rawTheme) as Map).cast<String, dynamic>(),
+      );
+      onboarded = prefs.getBool('onboarded') ?? false;
+      hrtStartDate = prefs.getString('hrtStartDate') ?? '';
+      doseDayCutoff = prefs.getInt('doseDayCutoff') ?? 0;
       serverUrl = prefs.getString('serverUrl') ?? kDefaultServer;
       token = prefs.getString('token');
       username = prefs.getString('username');
@@ -61,7 +71,10 @@ class HrtStore extends ChangeNotifier {
     await prefs.setString('labs', jsonEncode(labs.map((e) => e.toJson()).toList()));
     await prefs.setDouble('weightKg', weightKg);
     await prefs.setString('mode', mode);
-    await prefs.setString('themeMode', themeMode);
+    await prefs.setString('theme', jsonEncode(theme.toJson()));
+    await prefs.setBool('onboarded', onboarded);
+    await prefs.setString('hrtStartDate', hrtStartDate);
+    await prefs.setInt('doseDayCutoff', doseDayCutoff);
     await prefs.setString('serverUrl', serverUrl);
     if (token != null) {
       await prefs.setString('token', token!);
@@ -115,7 +128,32 @@ class HrtStore extends ChangeNotifier {
   }
 
   Future<void> setThemeMode(String m) async {
-    themeMode = m;
+    theme.themeMode = m;
+    await save();
+  }
+
+  void updateThemeLive(AppThemeSettings t) {
+    theme = t;
+    notifyListeners();
+  }
+
+  Future<void> setThemeSettings(AppThemeSettings t) async {
+    theme = t;
+    await save();
+  }
+
+  Future<void> completeOnboarding() async {
+    onboarded = true;
+    await save();
+  }
+
+  Future<void> setHrtStartDate(String v) async {
+    hrtStartDate = v;
+    await save();
+  }
+
+  Future<void> setDoseDayCutoff(int minutes) async {
+    doseDayCutoff = minutes;
     await save();
   }
 
