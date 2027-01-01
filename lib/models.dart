@@ -353,3 +353,38 @@ class DoseTemplate {
         customName: j['customName']?.toString(),
       );
 }
+
+
+class MedPlan {
+  String id;
+  String mode;
+  String ester;
+  String route;
+  double doseMG;
+  List<String> times;
+
+  MedPlan({
+    required this.id,
+    required this.mode,
+    required this.ester,
+    required this.route,
+    required this.doseMG,
+    required this.times,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id, 'mode': mode, 'ester': ester, 'route': route,
+        'doseMG': doseMG, 'times': times,
+      };
+
+  factory MedPlan.fromJson(Map<String, dynamic> j) => MedPlan(
+        id: (j['id'] ?? newId()).toString(),
+        mode: (j['mode'] ?? 'transfem').toString(),
+        ester: (j['ester'] ?? 'EV').toString(),
+        route: (j['route'] ?? 'oral').toString(),
+        doseMG: (j['doseMG'] as num?)?.toDouble() ?? 1,
+        times: (j['times'] as List? ?? const ['08:00'])
+            .map((e) => e.toString())
+            .toList(),
+      );
+}

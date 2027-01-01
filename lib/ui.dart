@@ -13,6 +13,7 @@ class HrtPage extends StatefulWidget {
   final List<Widget> actions;
   final Widget body;
   final Widget? foot;
+  final double? footInset;
 
   const HrtPage({
     super.key,
@@ -21,6 +22,7 @@ class HrtPage extends StatefulWidget {
     this.actions = const [],
     required this.body,
     this.foot,
+    this.footInset,
   });
 
   @override
@@ -52,7 +54,7 @@ class _HrtPageState extends State<HrtPage> {
         ),
       ),
       foot: foot,
-      footInset: foot != null ? NavigationDock.insetOf(context) : 0.0,
+      footInset: foot != null ? (widget.footInset ?? NavigationDock.insetOf(context)) : 0.0,
       body: widget.body,
     );
   }
@@ -429,15 +431,54 @@ class _ChartPainter extends CustomPainter {
       tp.paint(canvas, Offset(2, y - tp.height / 2));
     }
 
-    final path = Path();
-    for (var i = 0; i < points.length; i++) {
-      final p = points[i];
-      final x = xOf(p.tH);
-      final y = yOf(p.value);
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
+    final xs = <double>[];
+    final ys = <double>[];
+    for (final p in points) {
+      xs.add(xOf(p.tH));
+      ys.add(yOf(p.value));
+    }
+    final path = Path()..moveTo(xs.first, ys.first);
+    if (xs.length >= 2) {
+      final n = xs.length;
+      final dx = List<double>.filled(n - 1, 0);
+      final delta = List<double>.filled(n - 1, 0);
+      for (var i = 0; i < n - 1; i++) {
+        dx[i] = math.max(1e-9, xs[i + 1] - xs[i]);
+        delta[i] = (ys[i + 1] - ys[i]) / dx[i];
+      }
+      final m = List<double>.filled(n, 0);
+      m[0] = delta[0];
+      m[n - 1] = delta[n - 2];
+      for (var i = 1; i < n - 1; i++) {
+        m[i] = delta[i - 1] * delta[i] <= 0
+            ? 0
+            : (delta[i - 1] + delta[i]) / 2;
+      }
+      for (var i = 0; i < n - 1; i++) {
+        if (delta[i] == 0) {
+          m[i] = 0;
+          m[i + 1] = 0;
+        } else {
+          final a = m[i] / delta[i];
+          final b = m[i + 1] / delta[i];
+          final s2 = a * a + b * b;
+          if (s2 > 9) {
+            final t = 3 / math.sqrt(s2);
+            m[i] = t * a * delta[i];
+            m[i + 1] = t * b * delta[i];
+          }
+        }
+      }
+      for (var i = 0; i < n - 1; i++) {
+        final h = dx[i];
+        path.cubicTo(
+          xs[i] + h / 3,
+          ys[i] + m[i] * h / 3,
+          xs[i + 1] - h / 3,
+          ys[i + 1] - m[i + 1] * h / 3,
+          xs[i + 1],
+          ys[i + 1],
+        );
       }
     }
     final fill = Path.from(path)

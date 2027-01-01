@@ -350,7 +350,7 @@ List<PkPoint> simulatePk({
     final k = _kernelFor(d, weightKg, doses, p);
     if (k != null) kernels.add(k);
   }
-  const step = 0.25;
+  const step = 0.05;
   final n = ((endH - startH) / step).ceil();
   final pts = <PkPoint>[];
   for (var i = 0; i <= n; i++) {

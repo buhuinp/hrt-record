@@ -8,6 +8,8 @@ import '../ui.dart';
 import 'components_page.dart';
 import 'onboarding.dart';
 import 'pk_settings.dart';
+import 'settings_pages.dart';
+import 'update_page.dart';
 import 'theme_settings.dart';
 
 class AccountPage extends StatefulWidget {
@@ -200,6 +202,24 @@ class _AccountPageState extends State<AccountPage> {
             ),
             CardBox(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              onTap: () => _pushSub(context, '用药方案', const PlanSettingsPage()),
+              child: const ListRow(
+                title: Text('用药方案'),
+                subtitle: Text('每日用药时间与一键记录'),
+                trailing: GlyphIcon(Glyphs.chevronForward),
+              ),
+            ),
+            CardBox(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              onTap: () => _pushSub(context, '药品库存', const SuppliesPage()),
+              child: const ListRow(
+                title: Text('药品库存'),
+                subtitle: Text('记录剩余药量，用药自动扣减'),
+                trailing: GlyphIcon(Glyphs.chevronForward),
+              ),
+            ),
+            CardBox(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               onTap: () => _pushSub(context, '血药模型参数', const PkSettingsPage()),
               child: const ListRow(
                 title: Text('血药模型参数'),
@@ -209,10 +229,44 @@ class _AccountPageState extends State<AccountPage> {
             ),
             CardBox(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              onTap: () => _pushSub(context, '分享与备份', const SharePage()),
+              child: const ListRow(
+                title: Text('分享与备份'),
+                subtitle: Text('复制用药摘要与完整 JSON 备份'),
+                trailing: GlyphIcon(Glyphs.chevronForward),
+              ),
+            ),
+            CardBox(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               onTap: () => _pushSub(context, '组件与功能', const ComponentsPage()),
               child: const ListRow(
                 title: Text('组件与功能'),
                 subtitle: Text('Kira 移植组件、数据导入导出'),
+                trailing: GlyphIcon(Glyphs.chevronForward),
+              ),
+            ),
+            CardBox(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              onTap: () => _pushSub(context, '检查更新', const UpdatePage()),
+              child: const ListRow(
+                title: Text('检查更新'),
+                subtitle: Text('从 buhuinp/Kira-HRT-Tracker 获取最新版本'),
+                trailing: GlyphIcon(Glyphs.chevronForward),
+              ),
+            ),
+            CardBox(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              onTap: () => _pushSub(context, '语言', const LanguagePage()),
+              child: const ListRow(
+                title: Text('语言'),
+                trailing: GlyphIcon(Glyphs.chevronForward),
+              ),
+            ),
+            CardBox(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              onTap: () => _pushSub(context, '关于', const AboutPage()),
+              child: const ListRow(
+                title: Text('关于与许可'),
                 trailing: GlyphIcon(Glyphs.chevronForward),
               ),
             ),

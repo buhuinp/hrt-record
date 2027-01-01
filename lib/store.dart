@@ -19,6 +19,9 @@ class HrtStore extends ChangeNotifier {
   List<LabResult> labs = [];
   List<DoseTemplate> templates = [];
   PkParams pk = PkParams();
+  List<MedPlan> plans = [];
+  Map<String, double> supplies = {};
+  String language = 'zh';
   double weightKg = 70;
   String mode = 'transfem';
   AppThemeSettings theme = AppThemeSettings();
@@ -67,6 +70,20 @@ class HrtStore extends ChangeNotifier {
       pk = PkParams.fromJson(
         rawPk == null ? null : (jsonDecode(rawPk) as Map).cast<String, dynamic>(),
       );
+      final rawPlans = prefs.getString('plans');
+      if (rawPlans != null) {
+        final list = jsonDecode(rawPlans) as List;
+        plans = list
+            .whereType<Map>()
+            .map((e) => MedPlan.fromJson(e.cast<String, dynamic>()))
+            .toList();
+      }
+      final rawSupplies = prefs.getString('supplies');
+      if (rawSupplies != null) {
+        final map = jsonDecode(rawSupplies) as Map;
+        supplies = map.map((k, v) => MapEntry(k.toString(), (v as num).toDouble()));
+      }
+      language = prefs.getString('language') ?? 'zh';
       weightKg = prefs.getDouble('weightKg') ?? 70;
       mode = prefs.getString('mode') ?? 'transfem';
       final rawTheme = prefs.getString('theme');
@@ -96,6 +113,9 @@ class HrtStore extends ChangeNotifier {
     await prefs.setString('labs', jsonEncode(labs.map((e) => e.toJson()).toList()));
     await prefs.setString('templates', jsonEncode(templates.map((e) => e.toJson()).toList()));
     await prefs.setString('pkParams', jsonEncode(pk.toJson()));
+    await prefs.setString('plans', jsonEncode(plans.map((e) => e.toJson()).toList()));
+    await prefs.setString('supplies', jsonEncode(supplies));
+    await prefs.setString('language', language);
     await prefs.setBool('themeBlueMigrated', true);
     await prefs.setDouble('weightKg', weightKg);
     await prefs.setString('mode', mode);
@@ -124,7 +144,35 @@ class HrtStore extends ChangeNotifier {
   void addDose(DoseEvent d) {
     doses.add(d);
     doses.sort((a, b) => b.timeMs.compareTo(a.timeMs));
+    final left = supplies[d.ester];
+    if (left != null && d.route != 'patchRemove') {
+      supplies[d.ester] = (left - d.doseMG).clamp(0, double.infinity).toDouble();
+    }
     save();
+  }
+
+  void addPlan(MedPlan p) {
+    plans.add(p);
+    save();
+  }
+
+  void removePlan(String id) {
+    plans.removeWhere((e) => e.id == id);
+    save();
+  }
+
+  Future<void> setSupply(String ester, double mg) async {
+    if (mg <= 0) {
+      supplies.remove(ester);
+    } else {
+      supplies[ester] = mg;
+    }
+    await save();
+  }
+
+  Future<void> setLanguage(String code) async {
+    language = code;
+    await save();
   }
 
   void removeDose(String id) {

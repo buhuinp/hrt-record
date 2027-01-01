@@ -115,17 +115,28 @@ class AppThemeSettings {
   int seedColor;
   String colorStyle;
   String themeMode;
-  bool glassEnabled;
-  String glassQuality;
+  bool pureBlack;
+  String navStyle;
+  String tabAnimation;
+  String glassMode;
+  String fontFamily;
+  String textScaleMode;
   double textScale;
   GlassParams glass;
+
+  bool get glassEnabled => glassMode != 'none';
+  String get glassQuality => glassMode == 'ultra' ? 'ultra' : 'standard';
 
   AppThemeSettings({
     this.seedColor = 0xFF007AFF,
     this.colorStyle = 'vivid',
     this.themeMode = 'system',
-    this.glassEnabled = true,
-    this.glassQuality = 'ultra',
+    this.pureBlack = true,
+    this.navStyle = 'floating',
+    this.tabAnimation = 'slide',
+    this.glassMode = 'ultra',
+    this.fontFamily = '',
+    this.textScaleMode = 'system',
     this.textScale = 1.0,
     GlassParams? glass,
   }) : glass = glass ?? GlassParams();
@@ -141,21 +152,36 @@ class AppThemeSettings {
         'seedColor': seedColor,
         'colorStyle': colorStyle,
         'themeMode': themeMode,
+        'pureBlack': pureBlack,
+        'navStyle': navStyle,
+        'tabAnimation': tabAnimation,
+        'glassMode': glassMode,
         'glassEnabled': glassEnabled,
         'glassQuality': glassQuality,
+        'fontFamily': fontFamily,
+        'textScaleMode': textScaleMode,
         'textScale': textScale,
         'glass': glass.toJson(),
       };
 
-  factory AppThemeSettings.fromJson(Map<String, dynamic>? j) => AppThemeSettings(
-        seedColor: (j?['seedColor'] as num?)?.toInt() ?? 0xFF007AFF,
-        colorStyle: (j?['colorStyle'] ?? 'vivid').toString(),
-        themeMode: (j?['themeMode'] ?? 'system').toString(),
-        glassEnabled: (j?['glassEnabled'] as bool?) ?? true,
-        glassQuality: (j?['glassQuality'] ?? 'ultra').toString(),
-        textScale: (j?['textScale'] as num?)?.toDouble() ?? 1.0,
-        glass: GlassParams.fromJson(
-          j?['glass'] is Map ? (j!['glass'] as Map).cast<String, dynamic>() : null,
-        ),
-      );
+  factory AppThemeSettings.fromJson(Map<String, dynamic>? j) {
+    final enabled = (j?['glassEnabled'] as bool?) ?? true;
+    final quality = (j?['glassQuality'] ?? 'ultra').toString();
+    final mode = (j?['glassMode'] ?? (enabled ? quality : 'none')).toString();
+    return AppThemeSettings(
+      seedColor: (j?['seedColor'] as num?)?.toInt() ?? 0xFF007AFF,
+      colorStyle: (j?['colorStyle'] ?? 'vivid').toString(),
+      themeMode: (j?['themeMode'] ?? 'system').toString(),
+      pureBlack: (j?['pureBlack'] as bool?) ?? true,
+      navStyle: (j?['navStyle'] ?? 'floating').toString(),
+      tabAnimation: (j?['tabAnimation'] ?? 'slide').toString(),
+      glassMode: mode,
+      fontFamily: (j?['fontFamily'] ?? '').toString(),
+      textScaleMode: (j?['textScaleMode'] ?? 'system').toString(),
+      textScale: (j?['textScale'] as num?)?.toDouble() ?? 1.0,
+      glass: GlassParams.fromJson(
+        j?['glass'] is Map ? (j!['glass'] as Map).cast<String, dynamic>() : null,
+      ),
+    );
+  }
 }
