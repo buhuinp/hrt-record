@@ -9,6 +9,7 @@ import 'pk.dart';
 
 class HrtPage extends StatefulWidget {
   final String title;
+  final Widget? leading;
   final List<Widget> actions;
   final Widget body;
   final Widget? foot;
@@ -16,6 +17,7 @@ class HrtPage extends StatefulWidget {
   const HrtPage({
     super.key,
     required this.title,
+    this.leading,
     this.actions = const [],
     required this.body,
     this.foot,
@@ -36,19 +38,22 @@ class _HrtPageState extends State<HrtPage> {
 
   @override
   Widget build(BuildContext context) {
-    final hasFoot = widget.foot != null;
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final foot = keyboardOpen ? null : widget.foot;
     return PrismScaffold(
       bar: ScaffoldBar(
         isCompact: false,
         listenable: _loading,
         loading: _loading,
         builder: (_) => AppBar(
+          leading: widget.leading,
+          leadingWidth: widget.leading == null ? null : 64,
           title: Text(widget.title),
           actions: widget.actions,
         ),
       ),
-      foot: widget.foot,
-      footInset: hasFoot ? NavigationDock.insetOf(context) : 0.0,
+      foot: foot,
+      footInset: foot != null ? NavigationDock.insetOf(context) : 0.0,
       body: widget.body,
     );
   }
@@ -97,11 +102,9 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TapFeedback(
-      child: SizedBox(
-        width: double.infinity,
-        child: FilledButton(onPressed: onPressed, child: Text(label)),
-      ),
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton(onPressed: onPressed, child: Text(label)),
     );
   }
 }
@@ -113,11 +116,9 @@ class SecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TapFeedback(
-      child: SizedBox(
-        width: double.infinity,
-        child: OutlinedButton(onPressed: onPressed, child: Text(label)),
-      ),
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton(onPressed: onPressed, child: Text(label)),
     );
   }
 }
@@ -136,19 +137,35 @@ class RoundActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = context.colorScheme;
-    return TapFeedback(
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: cs.primaryContainer,
-          border: Border.all(color: cs.primary.withValues(alpha: 0.35), width: 1.2),
-        ),
-        child: IconButton(
-          onPressed: onPressed,
-          tooltip: tooltip,
-          icon: GlyphIcon(glyph, size: 22, color: cs.onPrimaryContainer),
+    final bg = cs.brightness == Brightness.light
+        ? const Color(0xFFFFFFFF)
+        : const Color(0xFF141414);
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0x18000000),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: IconButton(
+        onPressed: onPressed,
+        tooltip: tooltip,
+        icon: GlyphIcon(glyph, size: 22, color: cs.onSurface),
+        style: ButtonStyle.from(
+          foregroundColor: cs.onSurface,
+          backgroundColor: bg,
+          shape: CircleBorder(
+            side: BorderSide(color: cs.outlineVariant, width: 1.2),
+          ),
+          fixedSize: const Size(44, 44),
+          minimumSize: const Size(44, 44),
+          padding: EdgeInsets.zero,
         ),
       ),
     );

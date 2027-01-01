@@ -43,7 +43,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     final s = HrtStore.instance;
     _mode = s.mode;
     _weight = s.weightKg;
-    _weightCtl.text = _weight.toStringAsFixed(_weight % 1 == 0 ? 0 : 1);
+    _weightCtl.text = formatWeight(_weight);
     _dateCtl.text = s.hrtStartDate;
     _doseDayOn = s.doseDayCutoff > 0;
     if (_doseDayOn) {
@@ -215,7 +215,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
               Text('当前体重 (kg)', style: AppTextStyle.subheadline.of(context, emphasized: true)),
               const SizedBox(height: 8),
               Text(
-                _weight.toStringAsFixed(_weight % 1 == 0 ? 0 : 1),
+                formatWeight(_weight),
                 style: AppTextStyle.display.of(context, emphasized: true),
               ),
               Slider(
@@ -226,7 +226,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 label: '${_weight.toStringAsFixed(1)} kg',
                 onChanged: (v) => setState(() {
                   _weight = v;
-                  _weightCtl.text = v.toStringAsFixed(1);
+                  _weightCtl.text = formatWeight(v);
                 }),
               ),
               Wrap(

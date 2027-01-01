@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
+import '../models.dart';
 import '../store.dart';
 import '../ui.dart';
 import 'components_page.dart';
@@ -25,7 +26,7 @@ class _AccountPageState extends State<AccountPage> {
   @override
   void initState() {
     super.initState();
-    _weightCtl.text = HrtStore.instance.weightKg.toStringAsFixed(0);
+    _weightCtl.text = formatWeight(HrtStore.instance.weightKg);
   }
 
   @override
@@ -93,7 +94,7 @@ class _AccountPageState extends State<AccountPage> {
         final cs = context.colorScheme;
         final loggedIn = store.token != null;
         return ListView(
-          padding: EdgeInsets.fromLTRB(16, context.contentTopPadding, 16, context.bottomInset + 24),
+          padding: EdgeInsets.fromLTRB(16, context.contentTopPadding, 16, context.bottomInset + MediaQuery.viewInsetsOf(context).bottom + 32),
           children: [
             CardBox(
               padding: const EdgeInsets.all(18),
@@ -245,8 +246,11 @@ class _AccountPageState extends State<AccountPage> {
                       TapFeedback(
                         child: FilledButton(
                           onPressed: () {
-                            final w = double.tryParse(_weightCtl.text.trim());
-                            if (w != null) store.setWeight(w);
+                            final w = double.tryParse(_weightCtl.text.trim().replaceAll(',', '.'));
+                            if (w != null) {
+                              store.setWeight(w);
+                              _weightCtl.text = formatWeight(w.clamp(20, 400).toDouble());
+                            }
                           },
                           child: const Text('保存'),
                         ),

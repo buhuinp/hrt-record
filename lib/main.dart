@@ -147,10 +147,13 @@ class _HomeShellState extends State<HomeShell> {
       title: _titles[_index],
       actions: [
         if (_index == 0)
-          RoundActionButton(
-            glyph: Glyphs.check,
-            tooltip: '记录用药',
-            onPressed: () => showAddDose(context),
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: RoundActionButton(
+              glyph: Glyphs.check,
+              tooltip: '记录用药',
+              onPressed: () => showAddDose(context),
+            ),
           ),
       ],
       foot: NavigationDock(

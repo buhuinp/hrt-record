@@ -16,6 +16,7 @@ class HrtStore extends ChangeNotifier {
   bool loaded = false;
   List<DoseEvent> doses = [];
   List<LabResult> labs = [];
+  List<DoseTemplate> templates = [];
   double weightKg = 70;
   String mode = 'transfem';
   AppThemeSettings theme = AppThemeSettings();
@@ -46,12 +47,30 @@ class HrtStore extends ChangeNotifier {
             .map((e) => LabResult.fromJson(e.cast<String, dynamic>()))
             .toList();
       }
+      final rawTemplates = prefs.getString('templates');
+      if (rawTemplates != null) {
+        final list = jsonDecode(rawTemplates) as List;
+        templates = list
+            .whereType<Map>()
+            .map((e) => DoseTemplate.fromJson(e.cast<String, dynamic>()))
+            .toList();
+      }
+      if (templates.isEmpty) {
+        templates = [
+          DoseTemplate(id: 'tpl-e2', mode: 'transfem', ester: 'E2', route: 'oral', doseMG: 1),
+          DoseTemplate(id: 'tpl-spiro', mode: 'transfem', ester: 'SPIRO', route: 'oral', doseMG: 20),
+        ];
+      }
       weightKg = prefs.getDouble('weightKg') ?? 70;
       mode = prefs.getString('mode') ?? 'transfem';
       final rawTheme = prefs.getString('theme');
       theme = AppThemeSettings.fromJson(
         rawTheme == null ? null : (jsonDecode(rawTheme) as Map).cast<String, dynamic>(),
       );
+      if ((prefs.getBool('themeBlueMigrated') ?? false) == false && theme.seedColor == 0xFF7C5CBF) {
+        theme.seedColor = 0xFF007AFF;
+        theme.colorStyle = 'vivid';
+      }
       onboarded = prefs.getBool('onboarded') ?? false;
       hrtStartDate = prefs.getString('hrtStartDate') ?? '';
       doseDayCutoff = prefs.getInt('doseDayCutoff') ?? 0;
@@ -69,6 +88,8 @@ class HrtStore extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('doses', jsonEncode(doses.map((e) => e.toJson()).toList()));
     await prefs.setString('labs', jsonEncode(labs.map((e) => e.toJson()).toList()));
+    await prefs.setString('templates', jsonEncode(templates.map((e) => e.toJson()).toList()));
+    await prefs.setBool('themeBlueMigrated', true);
     await prefs.setDouble('weightKg', weightKg);
     await prefs.setString('mode', mode);
     await prefs.setString('theme', jsonEncode(theme.toJson()));
@@ -155,6 +176,20 @@ class HrtStore extends ChangeNotifier {
   Future<void> setDoseDayCutoff(int minutes) async {
     doseDayCutoff = minutes;
     await save();
+  }
+
+  void addTemplate(DoseTemplate t) {
+    templates.removeWhere((e) =>
+        e.mode == t.mode && e.ester == t.ester && e.route == t.route &&
+        (e.doseMG - t.doseMG).abs() < 0.001);
+    templates.insert(0, t);
+    if (templates.length > 10) templates = templates.sublist(0, 10);
+    save();
+  }
+
+  void removeTemplate(String id) {
+    templates.removeWhere((e) => e.id == id);
+    save();
   }
 
   Future<void> setServerUrl(String url) async {
@@ -266,21 +301,24 @@ class HrtStore extends ChangeNotifier {
         final raw = row['data'];
         if (raw is! Map) continue;
         final data = raw.cast<String, dynamic>();
+        final parts = id.split(':');
+        final modeHint = parts.length >= 2 ? parts[1] : null;
+        final idHint = parts.length >= 3 ? parts.sublist(2).join(':') : null;
         if (id.startsWith('dose:')) {
-          final d = DoseEvent.fromJson(data);
+          final d = DoseEvent.fromJson(data, modeHint: modeHint, idHint: idHint);
           if (d.id.isEmpty) continue;
           final old = localDoseById[d.id];
-          if (old == null || d.updatedAt > old.updatedAt) {
+          if (old == null || d.updatedAt > old.updatedAt || (d.updatedAt == old.updatedAt && d.timeMs != old.timeMs)) {
             doses.removeWhere((e) => e.id == d.id);
             doses.add(d);
             localDoseById[d.id] = d;
             changed = true;
           }
         } else if (id.startsWith('lab:')) {
-          final l = LabResult.fromJson(data);
+          final l = LabResult.fromJson(data, modeHint: modeHint, idHint: idHint);
           if (l.id.isEmpty) continue;
           final old = localLabById[l.id];
-          if (old == null || l.updatedAt > old.updatedAt) {
+          if (old == null || l.updatedAt > old.updatedAt || (l.updatedAt == old.updatedAt && l.timeMs != old.timeMs)) {
             labs.removeWhere((e) => e.id == l.id);
             labs.add(l);
             localLabById[l.id] = l;

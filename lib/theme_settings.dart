@@ -121,8 +121,8 @@ class AppThemeSettings {
   GlassParams glass;
 
   AppThemeSettings({
-    this.seedColor = 0xFF7C5CBF,
-    this.colorStyle = 'soft',
+    this.seedColor = 0xFF007AFF,
+    this.colorStyle = 'vivid',
     this.themeMode = 'system',
     this.glassEnabled = true,
     this.glassQuality = 'ultra',
@@ -148,8 +148,8 @@ class AppThemeSettings {
       };
 
   factory AppThemeSettings.fromJson(Map<String, dynamic>? j) => AppThemeSettings(
-        seedColor: (j?['seedColor'] as num?)?.toInt() ?? 0xFF7C5CBF,
-        colorStyle: (j?['colorStyle'] ?? 'soft').toString(),
+        seedColor: (j?['seedColor'] as num?)?.toInt() ?? 0xFF007AFF,
+        colorStyle: (j?['colorStyle'] ?? 'vivid').toString(),
         themeMode: (j?['themeMode'] ?? 'system').toString(),
         glassEnabled: (j?['glassEnabled'] as bool?) ?? true,
         glassQuality: (j?['glassQuality'] ?? 'ultra').toString(),
