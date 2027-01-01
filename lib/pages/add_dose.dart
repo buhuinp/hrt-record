@@ -33,6 +33,7 @@ class _AddDoseSheetState extends State<AddDoseSheet> {
   int _tier = 2;
   String _gelSite = 'arm';
   String? _error;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -71,6 +72,7 @@ class _AddDoseSheetState extends State<AddDoseSheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final dose = double.tryParse(_doseCtl.text.trim()) ?? 0;
     if (_route != 'patchRemove' && dose <= 0) {
       setState(() => _error = '请输入大于 0 的剂量');
@@ -96,6 +98,7 @@ class _AddDoseSheetState extends State<AddDoseSheet> {
       if (rate != null && rate > 0) extras['releaseRateUGPerDay'] = rate;
       if (wear != null && wear > 0) extras['patchWearH'] = wear;
     }
+    _saving = true;
     final store = HrtStore.instance;
     store.addDose(DoseEvent(
       id: newId(),
@@ -283,7 +286,7 @@ class _AddDoseSheetState extends State<AddDoseSheet> {
                 ),
               ),
               const SizedBox(height: 8),
-              PrimaryButton(label: '保存记录', onPressed: _save),
+              PrimaryButton(label: _saving ? '已保存' : '保存记录', onPressed: _saving ? null : _save),
             ],
           ),
         ),

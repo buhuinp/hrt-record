@@ -74,6 +74,7 @@ class _AddLabSheetState extends State<AddLabSheet> {
   String _analyte = 'E2';
   String _unit = 'pg/ml';
   String? _error;
+  bool _saving = false;
 
   @override
   void dispose() {
@@ -83,6 +84,7 @@ class _AddLabSheetState extends State<AddLabSheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final v = double.tryParse(_valueCtl.text.trim());
     if (v == null || v <= 0) {
       setState(() => _error = '请输入有效的化验数值');
@@ -95,6 +97,7 @@ class _AddLabSheetState extends State<AddLabSheet> {
       setState(() => _error = e.toString());
       return;
     }
+    _saving = true;
     final store = HrtStore.instance;
     store.addLab(LabResult(
       id: newId(),
@@ -174,7 +177,7 @@ class _AddLabSheetState extends State<AddLabSheet> {
                   child: Text(_error!, style: AppTextStyle.footnote.of(context).copyWith(color: cs.error)),
                 ),
               const SizedBox(height: 16),
-              PrimaryButton(label: '保存化验结果', onPressed: _save),
+              PrimaryButton(label: _saving ? '已保存' : '保存化验结果', onPressed: _saving ? null : _save),
             ],
           ),
         ),
