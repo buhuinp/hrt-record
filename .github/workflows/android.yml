@@ -25,7 +25,9 @@ jobs:
         run: flutter create --platforms=android --project-name hrt_record --org com.hrtrecord .
 
       - name: Patch Android manifest
-        run: python3 tool/patch_android.py
+        run: |
+          rm -rf test
+          python3 tool/patch_android.py
 
       - name: Install dependencies
         run: flutter pub get

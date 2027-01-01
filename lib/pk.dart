@@ -11,7 +11,8 @@ class PkPoint {
 double _expDivDiff1(double x, double y, double tau) {
   final z = (y - x).abs() * tau / 2;
   if (z > 1) return (math.exp(-x * tau) - math.exp(-y * tau)) / (x - y);
-  final sinhc = z == 0 ? 1.0 : math.sinh(z) / z;
+  final sinhZ = (math.exp(z) - math.exp(-z)) / 2;
+  final sinhc = z == 0 ? 1.0 : sinhZ / z;
   return -tau * math.exp(-(x + y) / 2 * tau) * sinhc;
 }
 
@@ -274,6 +275,7 @@ _Kernel? _kernelFor(DoseEvent e, double weightKg, List<DoseEvent> all) {
         );
     }
   }
+  return null;
 }
 
 double levelAt(List<DoseEvent> doses, String mode, double weightKg, double tH) {
